@@ -1,6 +1,6 @@
 package lib;
 
-import lib.Exception ;
+import lib.Exception.* ;
 
 public class Maths {
     
