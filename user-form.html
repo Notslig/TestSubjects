@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add User</title>
+<style>
+  :root {
+    --bg: #f4f6fa; --card: #fff; --text: #1c2333; --muted: #6b7385;
+    --border: #d9dee8; --primary: #3b5bdb; --primary-d: #2f49b5;
+    --danger: #d9363e; --ok: #2b9348;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); padding: 24px 16px;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; display: grid; gap: 20px; grid-template-columns: 1fr; }
+  @media (min-width: 860px) { .wrap { grid-template-columns: 1.3fr 1fr; align-items: start; } }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
+  h1 { font-size: 1.3rem; margin: 0 0 4px; }
+  h2 { font-size: 1.05rem; margin: 0 0 14px; }
+  .sub { color: var(--muted); font-size: .9rem; margin: 0 0 20px; }
+  .field { margin-bottom: 16px; }
+  label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: 6px; }
+  label small { font-weight: 400; color: var(--muted); }
+  input[type=text], input[type=email], input[type=tel], input[type=password], select {
+    width: 100%; padding: 10px 12px; font-size: 1rem; border: 1px solid var(--border);
+    border-radius: 8px; background: #fff; color: var(--text);
+  }
+  input:focus, select:focus { outline: 2px solid var(--primary); outline-offset: 1px; border-color: var(--primary); }
+  .hint { font-size: .8rem; color: var(--muted); margin-top: 4px; }
+  .err { font-size: .8rem; color: var(--danger); margin-top: 4px; display: none; }
+  .field.invalid input, .field.invalid select { border-color: var(--danger); }
+  .field.invalid .err { display: block; }
+  .row { display: flex; gap: 8px; }
+  .row input { flex: 1; }
+  .btn {
+    border: 0; border-radius: 8px; padding: 10px 16px; font-size: .95rem; font-weight: 600;
+    cursor: pointer; background: var(--primary); color: #fff;
+  }
+  .btn:hover { background: var(--primary-d); }
+  .btn.secondary { background: #e8ecf5; color: var(--text); }
+  .btn.secondary:hover { background: #dbe1ef; }
+  .check { display: flex; gap: 10px; align-items: flex-start; }
+  .check input { width: 18px; height: 18px; margin-top: 2px; }
+  .check label { margin: 0; }
+  .actions { display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+  .toast { display: none; margin-top: 14px; padding: 10px 12px; border-radius: 8px;
+    background: #e6f5ea; color: var(--ok); font-size: .9rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  td { padding: 8px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+  td:first-child { color: var(--muted); width: 42%; font-family: ui-monospace, Menlo, monospace; font-size: .8rem; }
+  td:last-child { word-break: break-all; }
+  tr:last-child td { border-bottom: 0; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; }
+  .badge.active { background: #e6f5ea; color: var(--ok); }
+  .badge.invited { background: #fff4db; color: #a56a00; }
+  .badge.suspended { background: #fde8e9; color: var(--danger); }
+  .sys { color: var(--muted); font-style: italic; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- FORM -->
+  <form class="card" id="userForm" novalidate>
+    <h1>Add User</h1>
+    <p class="sub">Admin creates the account and sets a temporary password.</p>
+
+    <div class="field" id="f-name">
+      <label for="name">Name <small>(required, max 120)</small></label>
+      <input type="text" id="name" name="name" maxlength="120" placeholder="Ganesh Poojary" autocomplete="off">
+      <div class="err">Name is required.</div>
+    </div>
+
+    <div class="field" id="f-email">
+      <label for="email">Email <small>(unique, used to sign in, max 190)</small></label>
+      <input type="email" id="email" name="email" maxlength="190" placeholder="ganesh.poojary@gmail.com" autocomplete="off">
+      <div class="err">Enter a valid email address.</div>
+    </div>
+
+    <div class="field" id="f-password">
+      <label for="password">Temporary password</label>
+      <div class="row">
+        <input type="password" id="password" name="password" placeholder="Min 8 characters" autocomplete="new-password">
+        <button type="button" class="btn secondary" id="toggle">Show</button>
+        <button type="button" class="btn secondary" id="generate">Generate</button>
+      </div>
+      <div class="hint">Stored as a bcrypt hash on the server; never saved in plain text.</div>
+      <div class="err">Password must be at least 8 characters.</div>
+    </div>
+
+    <div class="field" id="f-phone">
+      <label for="phone">Phone <small>(contact only, unique, max 20)</small></label>
+      <input type="tel" id="phone" name="phone" maxlength="20" placeholder="+919876543210" autocomplete="off">
+      <div class="err">Use international format, e.g. +919876543210.</div>
+    </div>
+
+    <div class="field" id="f-status">
+      <label for="status">Status</label>
+      <select id="status" name="status">
+        <option value="active" selected>Active</option>
+        <option value="invited">Invited</option>
+        <option value="suspended">Suspended</option>
+      </select>
+    </div>
+
+    <div class="field check">
+      <input type="checkbox" id="mcp" name="must_change_password" checked>
+      <label for="mcp">Must change password
+        <div class="hint">Forces a new password at first login.</div>
+      </label>
+    </div>
+
+    <div class="actions">
+      <button type="submit" class="btn">Create user</button>
+      <button type="reset" class="btn secondary" id="reset">Reset</button>
+    </div>
+    <div class="toast" id="toast">User payload built (see preview). Connect this form to your Laravel route to save.</div>
+  </form>
+
+  <!-- PREVIEW -->
+  <aside class="card">
+    <h2>Record preview</h2>
+    <table>
+      <tr><td>name</td><td id="p-name">—</td></tr>
+      <tr><td>email</td><td id="p-email">—</td></tr>
+      <tr><td>password</td><td id="p-password">—</td></tr>
+      <tr><td>phone</td><td id="p-phone">—</td></tr>
+      <tr><td>status</td><td id="p-status"><span class="badge active">active</span></td></tr>
+      <tr><td>must_change_password</td><td id="p-mcp">true</td></tr>
+      <tr><td>google_id</td><td class="sys">null (set on Google sign-in)</td></tr>
+      <tr><td>email_verified_at</td><td class="sys">null</td></tr>
+      <tr><td>last_login_at</td><td class="sys">null</td></tr>
+      <tr><td>created_at / updated_at</td><td class="sys">auto</td></tr>
+      <tr><td>deleted_at</td><td class="sys">null (soft delete)</td></tr>
+    </table>
+  </aside>
+
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const form = $('userForm');
+
+  function preview() {
+    $('p-name').textContent = $('name').value || '—';
+    $('p-email').textContent = $('email').value || '—';
+    $('p-password').textContent = $('password').value ? '(bcrypt hash)' : '—';
+    $('p-phone').textContent = $('phone').value || '—';
+    const s = $('status').value;
+    $('p-status').innerHTML = '<span class="badge ' + s + '">' + s + '</span>';
+    $('p-mcp').textContent = $('mcp').checked ? 'true' : 'false';
+  }
+  form.addEventListener('input', preview);
+  form.addEventListener('change', preview);
+  $('reset').addEventListener('click', () => setTimeout(() => {
+    document.querySelectorAll('.field').forEach(f => f.classList.remove('invalid'));
+    $('toast').style.display = 'none';
+    preview();
+  }));
+
+  $('toggle').addEventListener('click', () => {
+    const p = $('password'), show = p.type === 'password';
+    p.type = show ? 'text' : 'password';
+    $('toggle').textContent = show ? 'Hide' : 'Show';
+  });
+
+  $('generate').addEventListener('click', () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%';
+    const arr = new Uint32Array(12);
+    crypto.getRandomValues(arr);
+    $('password').value = Array.from(arr, n => chars[n % chars.length]).join('');
+    $('password').type = 'text';
+    $('toggle').textContent = 'Hide';
+    $('mcp').checked = true;
+    preview();
+  });
+
+  function setValid(id, ok) { $(id).classList.toggle('invalid', !ok); return ok; }
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('name').value.trim();
+    const email = $('email').value.trim();
+    const pwd = $('password').value;
+    const phone = $('phone').value.trim();
+
+    const results = [
+      setValid('f-name', name.length > 0 && name.length <= 120),
+      setValid('f-email', email === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)),
+      setValid('f-password', pwd.length >= 8),
+      setValid('f-phone', phone === '' || /^\+?[0-9]{7,19}$/.test(phone))
+    ];
+    if (results.includes(false)) { $('toast').style.display = 'none'; return; }
+
+    const payload = {
+      name, email: email || null, password: pwd, phone: phone || null,
+      status: $('status').value, must_change_password: $('mcp').checked
+    };
+    console.log('Create user payload:', payload);
+    $('toast').style.display = 'block';
+  });
+
+  preview();
+</script>
+</body>
+</html>
