@@ -14,6 +14,3 @@ Route::prefix('applications')->group(function () {
     Route::get('/location/history/{vehicleId}', [LocationController::class, 'history']);
 });
 
-Route::get('/login', [ParentChildController::class, 'login']);
-Route::get('/Applications/driver',[DriverController::class,'Applications']);
-Route::get('/Applications/parent&child',[ParentChildController::class,'Applications']);
